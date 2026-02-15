@@ -1,0 +1,284 @@
+---
+title: "Charting Music & Economic Indicators by Year in the U.S."
+format:
+  dashboard:
+    scrolling: true
+    theme: journal
+embed-resources: true
+---
+
+```{r}
+#| output: false
+
+library(tidyverse)
+library(plotly)
+library(DT)
+
+# economic_indicators <- read.csv("Indicator_Input_Values_20260129.csv")
+us_unemployment <- read.csv("UNRATE.csv")
+# us_real_gdp <- read.csv("GDPC1.csv")
+billboard_songs <- read.csv("billboard_number_ones.csv")
+```
+
+# Billboard Top Songs
+
+## Data Context {height=50%}
+
+### Context {width=75%}
+
+:::{.card title = "Data Context"}
+
+This dataset consists of substantial data about every song to ever top the Billboard Hot 100 between August 4, 1958 and January 11, 2025.
+
+More information about the dataset is available [here](https://docs.google.com/spreadsheets/d/1j1AUgtMnjpFTz54UdXgCKZ1i4bNxFjf01ImJ-BqBEt0/edit?gid=1974823090#gid=1974823090).
+
+This dataset was created by Chris Dalla Riva.
+
+The sample of this dataset is every Billboard Hot 100 number one from August 4, 1958 to January 11, 2025. these samples were collected by searching through the Billboard Hot 100 archives. There are 1,177 observations in the sample.
+
+The data was recorded in 2025, which is why it extends from the origin of the Billboard Hot 100 chart (August 4, 1958) to the point of recording (January 11, 2025).
+
+This sample does a relatively good job in representing the population of interest, since it spans through multiple economic recessions, including the great recession from 2007 to 2009. One drawback of the sample is that it only tracks songs that topped the Billboard Hot 100 chart, which is not representative of all of the popular songs in the time range. Additionally, billboard uses subjective metrics to track popularity.
+:::
+
+### Table
+
+```{r}
+#| title: "Billboard Top Songs Data"
+
+billboard_songs |> datatable()
+```
+
+## Plot 1 {height=50%}
+
+### Plot 1 {width=75%}
+
+```{r}
+#| title: "Billboard Number Ones by Danceability from 2000 to 2024"
+#| output: true
+#| fig.alt: "Scatter plot of song data for Billboard Hot 100 number ones from 2000 to 2024, with points colored by genre and a trendline where the average energy of Billboard number ones peaked in 2011."
+
+billboard_songs$Date <- as.Date(billboard_songs$Date, format = "%d-%b-%y")
+
+billboard_songs$Date <- as.Date(ifelse(
+  format(billboard_songs$Date, "%Y") >= "2058",
+  format(billboard_songs$Date, "19%y-%m-%d"),
+  format(billboard_songs$Date, "%Y-%m-%d")
+))
+
+plot1 <- billboard_songs |>
+  filter(Date >= as.Date("2000-01-01") & Date <= as.Date("2024-12-31")) |>
+  ggplot(aes(x = Date, y = Energy, extra_label1 = Song, extra_label2 = Artist)) +
+  geom_point(aes(color = Discogs.Genre)) +
+  geom_smooth(aes(group = 1), method = "loess", se = FALSE, color = "purple") +
+  theme_minimal() +
+  scale_color_viridis_d(option = "magma") +
+  labs(
+    x = "Date",
+    y = "Energy",
+    color = "Genre",
+    title = "The average energy of Billboard number ones peaked in 2011.",
+    subtitle = "Song data for Billboard Hot 100 number ones from 2000 to 2024.",
+    caption = "Data available at: https://bio.site/uncharted_territory"
+  )
+
+plot1 |> ggplotly()
+```
+
+### Interpretation
+
+:::{.card title = "Interpretation"}
+
+This plot is narrowed down from 2000 to 2024 to clearly show differences in music trends during the great recession from 2007 to 2009 and the brief recession during 2020 due to the pandemic, which were times of great economic strain. Thus the type of music that was popular during these times are reveling as to how listening habits change with the economy. Thus, it is insightful to observe the popularity of different genres (grouped by color) and energy, mesured from 0 to 100 by Spotify, (fitted with a curve).
+:::
+
+## Plot 2 {height=50%}
+
+### Plot 2 {width=75%}
+
+```{r}
+#| title: "Popularity of Electro-pop Billboard Number Ones from 2000 to 2024"
+#| output: true
+#| fig.alt: "Histogram of song data for electro-pop Billboard Hot 100 number ones from 2000 to 2024 filled by genre where the popularity of Billboard number ones classified as electro-pop peaked in 2011."
+
+plot2 <- billboard_songs[grepl('Pop', billboard_songs$Discogs.Genre) & grepl('Electronic', billboard_songs$Discogs.Genre), ] |>
+  filter(Date >= as.Date("2000-01-01") & Date <= as.Date("2024-12-31")) |>
+  ggplot(aes(x = Date, fill = Discogs.Genre)) +
+  geom_histogram(bins = 24) +
+  theme_minimal() +
+  scale_fill_viridis_d(option = "magma") +
+  labs(
+    x = "Year",
+    y = "Number of Electro-pop Billboard Number Ones",
+    title = "The popularity of Billboard number ones classified as electro-pop peaked in 2011.",
+    subtitle = "Song data for Billboard Hot 100 number ones from 2000 to 2024.",
+    caption = "Data available at: https://bio.site/uncharted_territory",
+    fill = "Genre"
+  )
+
+plot2 |> ggplotly()
+```
+
+### Interpretation
+
+:::{.card title = "Interpretation"}
+
+Again, this plot is limited to the 2000 to 2024 timeframe, to clearly illustrate listening habits during recessions. In this histogram, the genres considered were filtered to just those who include both "pop" and "electronic" in their genre classifications. This was done to investigate whether electro-pop songs are more popular in times of ecoonomic hardship and recession, as suggested by the term "recession pop".
+:::
+
+# Unemployment Rates
+
+## Data
+
+### Context {width=75%}
+
+:::{.card title = "Data Context"}
+
+This dataset consists of seasonally adjusted U.S. unemployment rates measured monthly from 1948 to 2025. Here, the unemployment rate is defined as the number of unempployed as a percentage of the U.S. labor force, where the labor force consists of people 16 years of age and older, who currently reside in 1 of the 50 states or the District of Columbia, who do not reside in institutions (e.g., penal and mental facilities, homes for the aged), and who are not on active duty in the Armed Forces.
+
+More information about the dataset is available [here](https://fred.stlouisfed.org/series/UNRATE).
+
+This dataset was created by the Federal Reserve Bank of St. Louis, utilizing statistics directly pulled from the U.S. Bureau of Labor Statistics.
+
+The sample of this dataset is unemployment rates from 1948 to 2025, recorded quarterly.
+
+The data has been recorded from 1948 to 2025 and only measures unemployment rates within the U.S. labor force.
+
+This sample is a relatively good measure of the population of interest, since unemployment rate is a leading economic factor. Additionally, the recordings span across multiple recessions, including the great recession from 2007-2009. These recessions are clear in the data, as unemployment peaks in periods of recession. One drawback of using this metric is that our view of the economy is limited to unemployment rates alone, which is not the only economicn factor and others could be considered for a more comprehensive view of U.S. economics.
+:::
+
+### Table
+
+```{r}
+#| title: "U.S. Unemployment Rate Dataset"
+
+us_unemployment |> datatable()
+```
+
+## Plot 3
+
+### Plot 3 {width=75%}
+
+```{r}
+#| title: "U.S. Unemplyment Rate over Time"
+#| output: true
+#| fig-alt: "Line plot of seasonally-adjusted unemployment rate data for the U.S. from 1948 to 2025 where the U.S. Unemployment Rate has wavered over time, peaking during recessions."
+
+us_unemployment$observation_date <- as.Date(us_unemployment$observation_date, format = "%Y-%d-%m")
+
+plot3 <- us_unemployment |>
+  ggplot(aes(x = observation_date, y = UNRATE)) +
+  geom_line() +
+  theme_minimal() +
+  scale_color_viridis_c(option = "magma") +
+  labs(
+    x = "Observation Date",
+    y = "Percent Unemployment",
+    title = "The U.S. Unemployment Rate has wavered over time, peaking during recessions.",
+    subtitle = "Seasonally-adjusted unemployment rate data for the U.S. from 1948 to 2025.",
+    caption = "Data available at: https://fred.stlouisfed.org/series/UNRATE"
+  )
+
+plot3 |> ggplotly()
+```
+
+### Interpretation
+
+:::{.card title = "Interpretation"}
+
+This line plot spans the entire time range of data available, from 1948 to 2024. There were only two variables within this dataset, so this plot functions to show how one (unemployment rate) varies with the other (time). This plot clearly indicates that unemployment rates spike during recessions in the U.S., showing that it is a valuable economic indicator.
+:::
+
+# Data Context
+
+## Topic {height="25%"}
+
+:::{.card title = "Big-Picture Topic"}
+
+The big-picture topic we are aiming to investigate through this project is how the popularity of music type (genre, energy, "danceability", etc.) has varied throughout time along with economic factors in the U.S. We will not be diagnosing a cause to the trends in music popularity in relation to the economy, but simply observing patterns and correlation in the data.
+
+In part, this project aims to investigate the existence phenomenon of the phenomenon refered to as "recession pop", which claims high-energy, electro-pop music rises in popularity in times of economic hardship and recession.
+
+The population of interest for this data set is U.S. citizens, since they can be observed for economic factors and music popularity.
+:::
+
+## Datasets {height="75%"}
+
+### Music
+
+:::{.card title = "Billboard Hot 100 Number Ones Dataset"}
+
+This dataset consists of substantial data about every song to ever top the Billboard Hot 100 between August 4, 1958 and January 11, 2025.
+
+More information about the dataset is available [here](https://docs.google.com/spreadsheets/d/1j1AUgtMnjpFTz54UdXgCKZ1i4bNxFjf01ImJ-BqBEt0/edit?gid=1974823090#gid=1974823090).
+
+This dataset was created by Chris Dalla Riva.
+
+The sample of this dataset is every Billboard Hot 100 number one from August 4, 1958 to January 11, 2025. these samples were collected by searching through the Billboard Hot 100 archives. There are 1,177 observations in the sample.
+
+The data was recorded in 2025, which is why it extends from the origin of the Billboard Hot 100 chart (August 4, 1958) to the point of recording (January 11, 2025).
+
+This sample does a relatively good job in representing the population of interest, since it spans through multiple economic recessions, including the great recession from 2007 to 2009. One drawback of the sample is that it only tracks songs that topped the Billboard Hot 100 chart, which is not representative of all of the popular songs in the time range. Additionally, billboard uses subjective metrics to track popularity.
+:::
+
+### Economy
+
+:::{.card title = "U.S. Unemployment Rate Dataset"}
+
+This dataset consists of seasonally adjusted U.S. unemployment rates measured monthly from 1948 to 2025. Here, the unemployment rate is defined as the number of unempployed as a percentage of the U.S. labor force, where the labor force consists of people 16 years of age and older, who currently reside in 1 of the 50 states or the District of Columbia, who do not reside in institutions (e.g., penal and mental facilities, homes for the aged), and who are not on active duty in the Armed Forces.
+
+More information about the dataset is available [here](https://fred.stlouisfed.org/series/UNRATE).
+
+This dataset was created by the Federal Reserve Bank of St. Louis, utilizing statistics directly pulled from the U.S. Bureau of Labor Statistics.
+
+The sample of this dataset is unemployment rates from 1948 to 2025, recorded quarterly.
+
+The data has been recorded from 1948 to 2025 and only measures unemployment rates within the U.S. labor force.
+
+This sample is a relatively good measure of the population of interest, since unemployment rate is a leading economic factor. Additionally, the recordings span across multiple recessions, including the great recession from 2007-2009. These recessions are clear in the data, as unemployment peaks in periods of recession. One drawback of using this metric is that our view of the economy is limited to unemployment rates alone, which is not the only economicn factor and others could be considered for a more comprehensive view of U.S. economics.
+:::
+
+# Group Information
+
+## Group {height=20%}
+
+:::{.card title = "Project Group"}
+Our group's main interest was popular music genres in relation to economic indicators in the U.S. Our lab section is AH, which is on Thursdays from 2:30-3:20 and is taught by Melaya La Madrid.
+:::
+
+## Members
+
+### 1
+
+:::{.card title = "Althea Lutz"}
+Mathematics, University of Washington  
+[alutz808@uw.edu](alutz808@uw.edu)  
+Interested in how politics and economics influences popular culture, particularly music listening habits. Additionally interested in the intersection of informatics and mathematics, like using mathematical models to predict trends.
+:::
+
+### 2
+
+:::{.card title = "Aryan Rodrigues"}
+Informatics, University of Washington  
+[aryanr5@uw.edu](aryanr5@uw.edu)  
+Interested in how human behavior changes based on the economic health and how information impacts the world which is why he chose Informatics as his major.
+:::
+
+### 3
+
+:::{.card title = "Firaas Khan"}
+Economics, University of Washington  
+[fkhan12@uw.edu](fkhan12@uw.edu)  
+Interested in film and music as art forms, as they are a major form of personal expression, and what those expressions say about the states of mind of people throughout history. Particularly interested in the types of information people use to make decisions and what influences them.
+:::
+
+## Coding Notes
+
+:::{.card title = "Coding Notes"}
+
+I mostly relied on tools presented as class material, but needed some additional sources for the visualization.
+
+All of the data was time-dependent and included dates formatted in a column, which we haven't learned how to sort yet. To order these dates correctly, I researched the as.Date function, which converts the data to be of the date class. To implement this function, I scrolled through [this Stack Overflow post](https://stackoverflow.com/questions/11748384/formatting-dates-on-x-axis-in-ggplot)], which discussed using the as.Date function to arrange dates on the x-axis of a plot.
+
+Additionally, I wanted to filter the Billboard Top Songs dataset to only include songs that had "pop" and "electronic" in their genre. I couldn't simply use the "==" logical for this, since I wanted to check if a string contained other strings. I researched functions that could do this in R, and found the "grepl" function on [this Statology page](https://www.statology.org/string-contains-r/).
+:::
